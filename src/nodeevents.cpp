@@ -1,3 +1,5 @@
+#include <stdexcept>
+#include <cstdlib>
 #include "nodeevents.h"
 #include "yaml-cpp/eventhandler.h"
 #include "yaml-cpp/mark.h"
@@ -8,91 +10,33 @@
 
 namespace YAML {
 void NodeEvents::AliasManager::RegisterReference(const detail::node& node) {
-  m_anchorByIdentity.insert(std::make_pair(node.ref(), _CreateNewAnchor()));
+    throw std::runtime_error("STUB: not implemented");
 }
 
 anchor_t NodeEvents::AliasManager::LookupAnchor(
     const detail::node& node) const {
-  auto it = m_anchorByIdentity.find(node.ref());
-  if (it == m_anchorByIdentity.end())
-    return 0;
-  return it->second;
+    throw std::runtime_error("STUB: not implemented");
 }
 
 NodeEvents::NodeEvents(const Node& node)
     : m_pMemory(node.m_pMemory), m_root(node.m_pNode), m_refCount{} {
-  if (m_root)
-    Setup(*m_root);
+    throw std::runtime_error("STUB: not implemented");
 }
 
 void NodeEvents::Setup(const detail::node& node) {
-  int& refCount = m_refCount[node.ref()];
-  refCount++;
-  if (refCount > 1)
-    return;
-
-  if (node.type() == NodeType::Sequence) {
-    for (auto element : node)
-      Setup(*element);
-  } else if (node.type() == NodeType::Map) {
-    for (auto element : node) {
-      Setup(*element.first);
-      Setup(*element.second);
-    }
-  }
+    throw std::runtime_error("STUB: not implemented");
 }
 
 void NodeEvents::Emit(EventHandler& handler) {
-  AliasManager am;
-
-  handler.OnDocumentStart(Mark());
-  if (m_root)
-    Emit(*m_root, handler, am);
-  handler.OnDocumentEnd();
+    throw std::runtime_error("STUB: not implemented");
 }
 
 void NodeEvents::Emit(const detail::node& node, EventHandler& handler,
                       AliasManager& am) const {
-  anchor_t anchor = NullAnchor;
-  if (IsAliased(node)) {
-    anchor = am.LookupAnchor(node);
-    if (anchor) {
-      handler.OnAlias(Mark(), anchor);
-      return;
-    }
-
-    am.RegisterReference(node);
-    anchor = am.LookupAnchor(node);
-  }
-
-  switch (node.type()) {
-    case NodeType::Undefined:
-      break;
-    case NodeType::Null:
-      handler.OnNull(node.mark(), anchor);
-      break;
-    case NodeType::Scalar:
-      handler.OnScalar(node.mark(), node.tag(), anchor, node.scalar());
-      break;
-    case NodeType::Sequence:
-      handler.OnSequenceStart(node.mark(), node.tag(), anchor, node.style());
-      for (auto element : node)
-        Emit(*element, handler, am);
-      handler.OnSequenceEnd();
-      break;
-    case NodeType::Map:
-      handler.OnMapStart(node.mark(), node.tag(), anchor, node.style());
-      for (auto element : node) {
-        Emit(*element.first, handler, am);
-        Emit(*element.second, handler, am);
-      }
-      handler.OnMapEnd();
-      break;
-  }
+    throw std::runtime_error("STUB: not implemented");
 }
 
 bool NodeEvents::IsAliased(const detail::node& node) const {
-  auto it = m_refCount.find(node.ref());
-  return it != m_refCount.end() && it->second > 1;
+    throw std::runtime_error("STUB: not implemented");
 }
 }  // namespace YAML

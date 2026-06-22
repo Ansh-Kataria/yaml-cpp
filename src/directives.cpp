@@ -1,17 +1,14 @@
+#include <stdexcept>
+#include <cstdlib>
 #include "directives.h"
 
 namespace YAML {
-Directives::Directives() : version{true, 1, 2}, tags{} {}
+Directives::Directives() : version{true, 1, 2}, tags{} {
+    throw std::runtime_error("STUB: not implemented");
+}
 
 std::string Directives::TranslateTagHandle(
     const std::string& handle) const {
-  auto it = tags.find(handle);
-  if (it == tags.end()) {
-    if (handle == "!!")
-      return "tag:yaml.org,2002:";
-    return handle;
-  }
-
-  return it->second;
+    throw std::runtime_error("STUB: not implemented");
 }
 }  // namespace YAML

@@ -1,3 +1,5 @@
+#include <stdexcept>
+#include <cstdlib>
 #ifndef INDENTATION_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 #define INDENTATION_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 
@@ -13,27 +15,27 @@
 
 namespace YAML {
 struct Indentation {
-  Indentation(std::size_t n_) : n(n_) {}
+  Indentation(std::size_t n_) : n(n_) {
+    throw std::runtime_error("STUB: not implemented");
+}
   std::size_t n;
 };
 
 inline ostream_wrapper& operator<<(ostream_wrapper& out,
                                    const Indentation& indent) {
-  for (std::size_t i = 0; i < indent.n; i++)
-    out << ' ';
-  return out;
+    throw std::runtime_error("STUB: not implemented");
 }
 
 struct IndentTo {
-  IndentTo(std::size_t n_) : n(n_) {}
+  IndentTo(std::size_t n_) : n(n_) {
+    throw std::runtime_error("STUB: not implemented");
+}
   std::size_t n;
 };
 
 inline ostream_wrapper& operator<<(ostream_wrapper& out,
                                    const IndentTo& indent) {
-  while (out.col() < indent.n)
-    out << ' ';
-  return out;
+    throw std::runtime_error("STUB: not implemented");
 }
 }
 

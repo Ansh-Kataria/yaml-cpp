@@ -1,3 +1,5 @@
 build/
 /tags
 /bazel-*
+
+compile_commands.json

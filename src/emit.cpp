@@ -1,3 +1,5 @@
+#include <stdexcept>
+#include <cstdlib>
 #include "yaml-cpp/node/emit.h"
 #include "nodeevents.h"
 #include "yaml-cpp/emitfromevents.h"
@@ -5,21 +7,14 @@
 
 namespace YAML {
 Emitter& operator<<(Emitter& out, const Node& node) {
-  EmitFromEvents emitFromEvents(out);
-  NodeEvents events(node);
-  events.Emit(emitFromEvents);
-  return out;
+    throw std::runtime_error("STUB: not implemented");
 }
 
 std::ostream& operator<<(std::ostream& out, const Node& node) {
-  Emitter emitter(out);
-  emitter << node;
-  return out;
+    throw std::runtime_error("STUB: not implemented");
 }
 
 std::string Dump(const Node& node) {
-  Emitter emitter;
-  emitter << node;
-  return emitter.c_str();
+    throw std::runtime_error("STUB: not implemented");
 }
 }  // namespace YAML

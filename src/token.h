@@ -1,3 +1,5 @@
+#include <stdexcept>
+#include <cstdlib>
 #ifndef TOKEN_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 #define TOKEN_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 
@@ -50,14 +52,13 @@ struct Token {
 
   // data
   Token(TYPE type_, const Mark& mark_)
-      : status(VALID), type(type_), mark(mark_), value{}, params{}, data(0) {}
+      : status(VALID), type(type_), mark(mark_), value{}, params{}, data(0) {
+    throw std::runtime_error("STUB: not implemented");
+}
 
   friend std::ostream& operator<<(std::ostream& out, const Token& token) {
-    out << TokenNames[token.type] << std::string(": ") << token.value;
-    for (const std::string& param : token.params)
-      out << std::string(" ") << param;
-    return out;
-  }
+    throw std::runtime_error("STUB: not implemented");
+}
 
   STATUS status;
   TYPE type;

@@ -1,3 +1,5 @@
+#include <stdexcept>
+#include <cstdlib>
 #ifndef SCANSCALAR_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 #define SCANSCALAR_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 
@@ -30,7 +32,9 @@ struct ScanScalarParams {
         chomp(CLIP),
         onDocIndicator(NONE),
         onTabInIndentation(NONE),
-        leadingSpaces(false) {}
+        leadingSpaces(false) {
+    throw std::runtime_error("STUB: not implemented");
+}
 
   // input:
   const RegEx* end;   // what condition ends this scalar?

@@ -1,3 +1,4 @@
+#include <stdexcept>
 #ifndef PTR_VECTOR_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 #define PTR_VECTOR_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 
@@ -18,24 +19,42 @@ namespace YAML {
 template <typename T>
 class ptr_vector {
  public:
-  ptr_vector() : m_data{} {}
+  ptr_vector() : m_data{} {
+    throw std::runtime_error("STUB: not implemented");
+}
   ptr_vector(const ptr_vector&) = delete;
   ptr_vector(ptr_vector&&) = default;
   ptr_vector& operator=(const ptr_vector&) = delete;
   ptr_vector& operator=(ptr_vector&&) = default;
 
-  void clear() { m_data.clear(); }
+  void clear() {
+    throw std::runtime_error("STUB: not implemented");
+}
 
-  std::size_t size() const { return m_data.size(); }
-  bool empty() const { return m_data.empty(); }
+  std::size_t size() const {
+    throw std::runtime_error("STUB: not implemented");
+}
+  bool empty() const {
+    throw std::runtime_error("STUB: not implemented");
+}
 
-  void push_back(std::unique_ptr<T>&& t) { m_data.push_back(std::move(t)); }
-  T& operator[](std::size_t i) { return *m_data[i]; }
-  const T& operator[](std::size_t i) const { return *m_data[i]; }
+  void push_back(std::unique_ptr<T>&& t) {
+    throw std::runtime_error("STUB: not implemented");
+}
+  T& operator[](std::size_t i) {
+    throw std::runtime_error("STUB: not implemented");
+}
+  const T& operator[](std::size_t i) const {
+    throw std::runtime_error("STUB: not implemented");
+}
 
-  T& back() { return *(m_data.back().get()); }
+  T& back() {
+    throw std::runtime_error("STUB: not implemented");
+}
 
-  const T& back() const { return *(m_data.back().get()); }
+  const T& back() const {
+    throw std::runtime_error("STUB: not implemented");
+}
 
  private:
   std::vector<std::unique_ptr<T>> m_data;

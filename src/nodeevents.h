@@ -1,3 +1,5 @@
+#include <stdexcept>
+#include <cstdlib>
 #ifndef NODE_NODEEVENTS_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 #define NODE_NODEEVENTS_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 
@@ -36,13 +38,17 @@ class NodeEvents {
  private:
   class AliasManager {
    public:
-    AliasManager() : m_anchorByIdentity{}, m_curAnchor(0) {}
+    AliasManager() : m_anchorByIdentity{}, m_curAnchor(0) {
+    throw std::runtime_error("STUB: not implemented");
+}
 
     void RegisterReference(const detail::node& node);
     anchor_t LookupAnchor(const detail::node& node) const;
 
    private:
-    anchor_t _CreateNewAnchor() { return ++m_curAnchor; }
+    anchor_t _CreateNewAnchor() {
+    throw std::runtime_error("STUB: not implemented");
+}
 
    private:
     using AnchorByIdentity = std::map<const detail::node_ref*, anchor_t>;

@@ -1,3 +1,5 @@
+#include <stdexcept>
+#include <cstdlib>
 #include "graphbuilderadapter.h"
 
 #include "yaml-cpp/parser.h"  // IWYU pragma: keep
@@ -7,10 +9,6 @@ class GraphBuilderInterface;
 
 void* BuildGraphOfNextDocument(Parser& parser,
                                GraphBuilderInterface& graphBuilder) {
-  GraphBuilderAdapter eventHandler(graphBuilder);
-  if (parser.HandleNextDocument(eventHandler)) {
-    return eventHandler.RootNode();
-  }
-  return nullptr;
+    throw std::runtime_error("STUB: not implemented");
 }
 }  // namespace YAML

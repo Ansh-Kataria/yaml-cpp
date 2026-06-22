@@ -1,3 +1,4 @@
+#include <stdexcept>
 #ifndef GRAPHBUILDERADAPTER_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 #define GRAPHBUILDERADAPTER_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 
@@ -29,14 +30,20 @@ class GraphBuilderAdapter : public EventHandler {
         m_containers{},
         m_anchors{},
         m_pRootNode(nullptr),
-        m_pKeyNode(nullptr) {}
+        m_pKeyNode(nullptr) {
+    throw std::runtime_error("STUB: not implemented");
+}
   GraphBuilderAdapter(const GraphBuilderAdapter&) = delete;
   GraphBuilderAdapter(GraphBuilderAdapter&&) = delete;
   GraphBuilderAdapter& operator=(const GraphBuilderAdapter&) = delete;
   GraphBuilderAdapter& operator=(GraphBuilderAdapter&&) = delete;
 
-  virtual void OnDocumentStart(const Mark& mark) { (void)mark; }
-  virtual void OnDocumentEnd() {}
+  virtual void OnDocumentStart(const Mark& mark) {
+    throw std::runtime_error("STUB: not implemented");
+}
+  virtual void OnDocumentEnd() {
+    throw std::runtime_error("STUB: not implemented");
+}
 
   virtual void OnNull(const Mark& mark, anchor_t anchor);
   virtual void OnAlias(const Mark& mark, anchor_t anchor);
@@ -51,19 +58,27 @@ class GraphBuilderAdapter : public EventHandler {
                           anchor_t anchor, EmitterStyle::value style);
   virtual void OnMapEnd();
 
-  void* RootNode() const { return m_pRootNode; }
+  void* RootNode() const {
+    throw std::runtime_error("STUB: not implemented");
+}
 
  private:
   struct ContainerFrame {
     ContainerFrame(void* pSequence)
-        : pContainer(pSequence), pPrevKeyNode(&sequenceMarker) {}
+        : pContainer(pSequence), pPrevKeyNode(&sequenceMarker) {
+    throw std::runtime_error("STUB: not implemented");
+}
     ContainerFrame(void* pMap, void* pPreviousKeyNode)
-        : pContainer(pMap), pPrevKeyNode(pPreviousKeyNode) {}
+        : pContainer(pMap), pPrevKeyNode(pPreviousKeyNode) {
+    throw std::runtime_error("STUB: not implemented");
+}
 
     void* pContainer;
     void* pPrevKeyNode;
 
-    bool isMap() const { return pPrevKeyNode != &sequenceMarker; }
+    bool isMap() const {
+    throw std::runtime_error("STUB: not implemented");
+}
 
    private:
     static int sequenceMarker;

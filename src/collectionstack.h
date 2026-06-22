@@ -1,3 +1,5 @@
+#include <stdexcept>
+#include <cstdlib>
 #ifndef COLLECTIONSTACK_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 #define COLLECTIONSTACK_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 
@@ -17,21 +19,19 @@ struct CollectionType {
 
 class CollectionStack {
  public:
-  CollectionStack() : collectionStack{} {}
+  CollectionStack() : collectionStack{} {
+    throw std::runtime_error("STUB: not implemented");
+}
   CollectionType::value GetCurCollectionType() const {
-    if (collectionStack.empty())
-      return CollectionType::NoCollection;
-    return collectionStack.top();
-  }
+    throw std::runtime_error("STUB: not implemented");
+}
 
   void PushCollectionType(CollectionType::value type) {
-    collectionStack.push(type);
-  }
+    throw std::runtime_error("STUB: not implemented");
+}
   void PopCollectionType(CollectionType::value type) {
-    assert(type == GetCurCollectionType());
-    (void)type;
-    collectionStack.pop();
-  }
+    throw std::runtime_error("STUB: not implemented");
+}
 
  private:
   std::stack<CollectionType::value> collectionStack;

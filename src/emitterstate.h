@@ -1,3 +1,4 @@
+#include <cstdlib>
 #ifndef EMITTERSTATE_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 #define EMITTERSTATE_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 
@@ -34,12 +35,15 @@ class EmitterState {
   ~EmitterState();
 
   // basic state checking
-  bool good() const { return m_isGood; }
-  const std::string GetLastError() const { return m_lastError; }
+  bool good() const {
+    throw std::runtime_error("STUB: not implemented");
+}
+  const std::string GetLastError() const {
+    throw std::runtime_error("STUB: not implemented");
+}
   void SetError(const std::string& error) {
-    m_isGood = false;
-    m_lastError = error;
-  }
+    throw std::runtime_error("STUB: not implemented");
+}
 
   // node handling
   void SetAnchor();
@@ -64,14 +68,24 @@ class EmitterState {
   bool CurGroupLongKey() const;
 
   std::size_t LastIndent() const;
-  std::size_t CurIndent() const { return m_curIndent; }
-  bool HasAnchor() const { return m_hasAnchor; }
-  bool HasAlias() const { return m_hasAlias; }
-  bool HasTag() const { return m_hasTag; }
+  std::size_t CurIndent() const {
+    throw std::runtime_error("STUB: not implemented");
+}
+  bool HasAnchor() const {
+    throw std::runtime_error("STUB: not implemented");
+}
+  bool HasAlias() const {
+    throw std::runtime_error("STUB: not implemented");
+}
+  bool HasTag() const {
+    throw std::runtime_error("STUB: not implemented");
+}
   bool HasBegunNode() const {
-    return m_hasAnchor || m_hasTag || m_hasNonContent;
-  }
-  bool HasBegunContent() const { return m_hasAnchor || m_hasTag; }
+    throw std::runtime_error("STUB: not implemented");
+}
+  bool HasBegunContent() const {
+    throw std::runtime_error("STUB: not implemented");
+}
 
   void ClearModifiedSettings();
   void RestoreGlobalModifiedSettings();
@@ -80,47 +94,75 @@ class EmitterState {
   void SetLocalValue(EMITTER_MANIP value);
 
   bool SetOutputCharset(EMITTER_MANIP value, FmtScope::value scope);
-  EMITTER_MANIP GetOutputCharset() const { return m_charset.get(); }
+  EMITTER_MANIP GetOutputCharset() const {
+    throw std::runtime_error("STUB: not implemented");
+}
 
   bool SetStringFormat(EMITTER_MANIP value, FmtScope::value scope);
-  EMITTER_MANIP GetStringFormat() const { return m_strFmt.get(); }
+  EMITTER_MANIP GetStringFormat() const {
+    throw std::runtime_error("STUB: not implemented");
+}
 
   bool SetBoolFormat(EMITTER_MANIP value, FmtScope::value scope);
-  EMITTER_MANIP GetBoolFormat() const { return m_boolFmt.get(); }
+  EMITTER_MANIP GetBoolFormat() const {
+    throw std::runtime_error("STUB: not implemented");
+}
 
   bool SetBoolLengthFormat(EMITTER_MANIP value, FmtScope::value scope);
-  EMITTER_MANIP GetBoolLengthFormat() const { return m_boolLengthFmt.get(); }
+  EMITTER_MANIP GetBoolLengthFormat() const {
+    throw std::runtime_error("STUB: not implemented");
+}
 
   bool SetBoolCaseFormat(EMITTER_MANIP value, FmtScope::value scope);
-  EMITTER_MANIP GetBoolCaseFormat() const { return m_boolCaseFmt.get(); }
+  EMITTER_MANIP GetBoolCaseFormat() const {
+    throw std::runtime_error("STUB: not implemented");
+}
 
   bool SetNullFormat(EMITTER_MANIP value, FmtScope::value scope);
-  EMITTER_MANIP GetNullFormat() const { return m_nullFmt.get(); }
+  EMITTER_MANIP GetNullFormat() const {
+    throw std::runtime_error("STUB: not implemented");
+}
 
   bool SetIntFormat(EMITTER_MANIP value, FmtScope::value scope);
-  EMITTER_MANIP GetIntFormat() const { return m_intFmt.get(); }
+  EMITTER_MANIP GetIntFormat() const {
+    throw std::runtime_error("STUB: not implemented");
+}
 
   bool SetIndent(std::size_t value, FmtScope::value scope);
-  std::size_t GetIndent() const { return m_indent.get(); }
+  std::size_t GetIndent() const {
+    throw std::runtime_error("STUB: not implemented");
+}
 
   bool SetPreCommentIndent(std::size_t value, FmtScope::value scope);
-  std::size_t GetPreCommentIndent() const { return m_preCommentIndent.get(); }
+  std::size_t GetPreCommentIndent() const {
+    throw std::runtime_error("STUB: not implemented");
+}
   bool SetPostCommentIndent(std::size_t value, FmtScope::value scope);
-  std::size_t GetPostCommentIndent() const { return m_postCommentIndent.get(); }
+  std::size_t GetPostCommentIndent() const {
+    throw std::runtime_error("STUB: not implemented");
+}
 
   bool SetFlowType(GroupType::value groupType, EMITTER_MANIP value,
                    FmtScope::value scope);
   EMITTER_MANIP GetFlowType(GroupType::value groupType) const;
 
   bool SetMapKeyFormat(EMITTER_MANIP value, FmtScope::value scope);
-  EMITTER_MANIP GetMapKeyFormat() const { return m_mapKeyFmt.get(); }
+  EMITTER_MANIP GetMapKeyFormat() const {
+    throw std::runtime_error("STUB: not implemented");
+}
 
   bool SetFloatPrecision(std::size_t value, FmtScope::value scope);
-  std::size_t GetFloatPrecision() const { return m_floatPrecision.get(); }
+  std::size_t GetFloatPrecision() const {
+    throw std::runtime_error("STUB: not implemented");
+}
   bool SetDoublePrecision(std::size_t value, FmtScope::value scope);
-  std::size_t GetDoublePrecision() const { return m_doublePrecision.get(); }
+  std::size_t GetDoublePrecision() const {
+    throw std::runtime_error("STUB: not implemented");
+}
   bool SetShowTrailingZero(bool value, FmtScope::value scope);
-  bool GetShowTrailingZero() const { return m_showTrailingZero.get(); }
+  bool GetShowTrailingZero() const {
+    throw std::runtime_error("STUB: not implemented");
+}
 
  private:
   template <typename T>
@@ -160,7 +202,9 @@ class EmitterState {
           indent(0),
           childCount(0),
           longKey(false),
-          modifiedSettings{} {}
+          modifiedSettings{} {
+    throw std::runtime_error("STUB: not implemented");
+}
 
     GroupType::value type;
     FlowType::value flowType;
@@ -171,22 +215,8 @@ class EmitterState {
     SettingChanges modifiedSettings;
 
     EmitterNodeType::value NodeType() const {
-      if (type == GroupType::Seq) {
-        if (flowType == FlowType::Flow)
-          return EmitterNodeType::FlowSeq;
-        else
-          return EmitterNodeType::BlockSeq;
-      } else {
-        if (flowType == FlowType::Flow)
-          return EmitterNodeType::FlowMap;
-        else
-          return EmitterNodeType::BlockMap;
-      }
-
-      // can't get here
-      assert(false);
-      return EmitterNodeType::NoType;
-    }
+    throw std::runtime_error("STUB: not implemented");
+}
   };
 
   std::vector<std::unique_ptr<Group>> m_groups;
@@ -200,19 +230,7 @@ class EmitterState {
 
 template <typename T>
 void EmitterState::_Set(Setting<T>& fmt, T value, FmtScope::value scope) {
-  switch (scope) {
-    case FmtScope::Local:
-      m_modifiedSettings.push(fmt.set(value));
-      break;
-    case FmtScope::Global:
-      fmt.set(value);
-      m_globalModifiedSettings.push(
-          fmt.set(value));  // this pushes an identity set, so when we restore,
-      // it restores to the value here, and not the previous one
-      break;
-    default:
-      assert(false);
-  }
+    throw std::runtime_error("STUB: not implemented");
 }
 }  // namespace YAML
 

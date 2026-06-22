@@ -1,3 +1,5 @@
+#include <stdexcept>
+#include <cstdlib>
 #include <cassert>
 #include <sstream>
 
@@ -12,118 +14,61 @@ struct Mark;
 
 namespace {
 std::string ToString(YAML::anchor_t anchor) {
-  std::stringstream stream;
-  stream << anchor;
-  return stream.str();
+    throw std::runtime_error("STUB: not implemented");
 }
 }  // namespace
 
 namespace YAML {
 EmitFromEvents::EmitFromEvents(Emitter& emitter)
-    : m_emitter(emitter), m_stateStack{} {}
+    : m_emitter(emitter), m_stateStack{} {
+    throw std::runtime_error("STUB: not implemented");
+}
 
-void EmitFromEvents::OnDocumentStart(const Mark&) {}
+void EmitFromEvents::OnDocumentStart(const Mark&) {
+    throw std::runtime_error("STUB: not implemented");
+}
 
-void EmitFromEvents::OnDocumentEnd() {}
+void EmitFromEvents::OnDocumentEnd() {
+    throw std::runtime_error("STUB: not implemented");
+}
 
 void EmitFromEvents::OnNull(const Mark&, anchor_t anchor) {
-  BeginNode();
-  EmitProps("", anchor);
-  m_emitter << Null;
+    throw std::runtime_error("STUB: not implemented");
 }
 
 void EmitFromEvents::OnAlias(const Mark&, anchor_t anchor) {
-  BeginNode();
-  m_emitter << Alias(ToString(anchor));
+    throw std::runtime_error("STUB: not implemented");
 }
 
 void EmitFromEvents::OnScalar(const Mark&, const std::string& tag,
                               anchor_t anchor, const std::string& value) {
-  BeginNode();
-  EmitProps(tag, anchor);
-  m_emitter << value;
+    throw std::runtime_error("STUB: not implemented");
 }
 
 void EmitFromEvents::OnSequenceStart(const Mark&, const std::string& tag,
                                      anchor_t anchor,
                                      EmitterStyle::value style) {
-  BeginNode();
-  EmitProps(tag, anchor);
-  switch (style) {
-    case EmitterStyle::Block:
-      m_emitter << Block;
-      break;
-    case EmitterStyle::Flow:
-      m_emitter << Flow;
-      break;
-    default:
-      break;
-  }
-  // Restore the global settings to eliminate the override from node style
-  m_emitter.RestoreGlobalModifiedSettings();
-  m_emitter << BeginSeq;
-  m_stateStack.push(State::WaitingForSequenceEntry);
+    throw std::runtime_error("STUB: not implemented");
 }
 
 void EmitFromEvents::OnSequenceEnd() {
-  m_emitter << EndSeq;
-  assert(m_stateStack.top() == State::WaitingForSequenceEntry);
-  m_stateStack.pop();
+    throw std::runtime_error("STUB: not implemented");
 }
 
 void EmitFromEvents::OnMapStart(const Mark&, const std::string& tag,
                                 anchor_t anchor, EmitterStyle::value style) {
-  BeginNode();
-  EmitProps(tag, anchor);
-  switch (style) {
-    case EmitterStyle::Block:
-      m_emitter << Block;
-      break;
-    case EmitterStyle::Flow:
-      m_emitter << Flow;
-      break;
-    default:
-      break;
-  }
-  // Restore the global settings to eliminate the override from node style
-  m_emitter.RestoreGlobalModifiedSettings();
-  m_emitter << BeginMap;
-  m_stateStack.push(State::WaitingForKey);
+    throw std::runtime_error("STUB: not implemented");
 }
 
 void EmitFromEvents::OnMapEnd() {
-  m_emitter << EndMap;
-  assert(m_stateStack.top() == State::WaitingForKey);
-  m_stateStack.pop();
+    throw std::runtime_error("STUB: not implemented");
 }
 
 void EmitFromEvents::BeginNode() {
-  if (m_stateStack.empty())
-    return;
-
-  switch (m_stateStack.top()) {
-    case State::WaitingForKey:
-      m_emitter << Key;
-      m_stateStack.top() = State::WaitingForValue;
-      break;
-    case State::WaitingForValue:
-      m_emitter << Value;
-      m_stateStack.top() = State::WaitingForKey;
-      break;
-    default:
-      break;
-  }
+    throw std::runtime_error("STUB: not implemented");
 }
 
 void EmitFromEvents::EmitProps(const std::string& tag, anchor_t anchor) {
-  if (!tag.empty() && tag != "?" && tag != "!"){
-      if (tag[0] == '!') {
-        m_emitter << LocalTag(std::string(tag.begin()+1, tag.end()));
-      } else {
-        m_emitter << VerbatimTag(tag);
-      }
-  }
-  if (anchor)
-    m_emitter << Anchor(ToString(anchor));
+    throw std::runtime_error("STUB: not implemented");
 }
 }  // namespace YAML

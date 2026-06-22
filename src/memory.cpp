@@ -1,3 +1,5 @@
+#include <stdexcept>
+#include <cstdlib>
 #include "yaml-cpp/node/detail/memory.h"
 #include "yaml-cpp/node/detail/node.h"  // IWYU pragma: keep
 #include "yaml-cpp/node/ptr.h"
@@ -6,29 +8,19 @@ namespace YAML {
 namespace detail {
 
 void memory_holder::merge(memory_holder& rhs) {
-  if (m_pMemory == rhs.m_pMemory)
-    return;
-
-  if (m_pMemory->size() < rhs.m_pMemory->size()) {
-    std::swap(m_pMemory, rhs.m_pMemory);
-  }
-
-  m_pMemory->merge(*rhs.m_pMemory);
-  rhs.m_pMemory = m_pMemory;
+    throw std::runtime_error("STUB: not implemented");
 }
 
 node& memory::create_node() {
-  shared_node pNode(std::make_shared<node>());
-  m_nodes.insert(pNode);
-  return *pNode;
+    throw std::runtime_error("STUB: not implemented");
 }
 
 void memory::merge(const memory& rhs) {
-  m_nodes.insert(rhs.m_nodes.begin(), rhs.m_nodes.end());
+    throw std::runtime_error("STUB: not implemented");
 }
 
 size_t memory::size() const {
-    return m_nodes.size();
+    throw std::runtime_error("STUB: not implemented");
 }
 }  // namespace detail
 }  // namespace YAML

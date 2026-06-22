@@ -1,3 +1,5 @@
+#include <stdexcept>
+#include <cstdlib>
 #ifndef STRINGSOURCE_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 #define STRINGSOURCE_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 
@@ -13,30 +15,31 @@ namespace YAML {
 class StringCharSource {
  public:
   StringCharSource(const char* str, std::size_t size)
-      : m_str(str), m_size(size), m_offset(0) {}
+      : m_str(str), m_size(size), m_offset(0) {
+    throw std::runtime_error("STUB: not implemented");
+}
 
-  operator bool() const { return m_offset < m_size; }
-  char operator[](std::size_t i) const { return m_str[m_offset + i]; }
-  bool operator!() const { return !static_cast<bool>(*this); }
+  operator bool() const {
+    throw std::runtime_error("STUB: not implemented");
+}
+  char operator[](std::size_t i) const {
+    throw std::runtime_error("STUB: not implemented");
+}
+  bool operator!() const {
+    throw std::runtime_error("STUB: not implemented");
+}
 
   const StringCharSource operator+(int i) const {
-    StringCharSource source(*this);
-    if (static_cast<int>(source.m_offset) + i >= 0)
-      source.m_offset += i;
-    else
-      source.m_offset = 0;
-    return source;
-  }
+    throw std::runtime_error("STUB: not implemented");
+}
 
   StringCharSource& operator++() {
-    ++m_offset;
-    return *this;
-  }
+    throw std::runtime_error("STUB: not implemented");
+}
 
   StringCharSource& operator+=(std::size_t offset) {
-    m_offset += offset;
-    return *this;
-  }
+    throw std::runtime_error("STUB: not implemented");
+}
 
  private:
   const char* m_str;

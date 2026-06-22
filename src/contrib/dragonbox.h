@@ -1,3 +1,5 @@
+#include <stdexcept>
+#include <cstdlib>
 // SPDX-FileCopyrightText: 2020-2024 Junekey Jeon
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // SPDX-License-Identifier: BSL-1.0
@@ -296,7 +298,9 @@ namespace jkj {
             struct array {
                 T data_[N];
                 constexpr T operator[](stdr::size_t idx) const noexcept { return data_[idx]; }
-                JKJ_CONSTEXPR14 T& operator[](stdr::size_t idx) noexcept { return data_[idx]; }
+                JKJ_CONSTEXPR14 T& operator[](stdr::size_t idx) noexcept {
+    std::abort();
+}
             };
         }
 
@@ -318,17 +322,8 @@ namespace jkj {
 
             template <typename To, typename From>
             JKJ_CONSTEXPR20 To bit_cast(const From& from) {
-#if JKJ_HAS_BIT_CAST
-                return stdr::bit_cast<To>(from);
-#else
-                static_assert(sizeof(From) == sizeof(To), "");
-                static_assert(stdr::is_trivially_copyable<To>::value, "");
-                static_assert(stdr::is_trivially_copyable<From>::value, "");
-                To to;
-                stdr::memcpy(&to, &from, sizeof(To));
-                return to;
-#endif
-            }
+    throw std::runtime_error("STUB: not implemented");
+}
         }
 
         // These classes expose encoding specs of IEEE-754-like floating-point formats.
@@ -477,13 +472,13 @@ namespace jkj {
 
             // Converts the floating-point type into the bit-carrier unsigned integer type.
             static JKJ_CONSTEXPR20 carrier_uint float_to_carrier(Float x) noexcept {
-                return detail::bit_cast<carrier_uint>(x);
-            }
+    std::abort();
+}
 
             // Converts the bit-carrier unsigned integer type into the floating-point type.
             static JKJ_CONSTEXPR20 Float carrier_to_float(carrier_uint x) noexcept {
-                return detail::bit_cast<Float>(x);
-            }
+    std::abort();
+}
         };
 
         // Convenient wrappers for floating-point traits classes.
@@ -584,8 +579,8 @@ namespace jkj {
                   class FormatTraits = ieee754_binary_traits<typename ConversionTraits::format,
                                                              typename ConversionTraits::carrier_uint>>
         JKJ_CONSTEXPR20 float_bits<FormatTraits> make_float_bits(Float x) noexcept {
-            return float_bits<FormatTraits>(ConversionTraits::float_to_carrier(x));
-        }
+    std::abort();
+}
 
         namespace detail {
             ////////////////////////////////////////////////////////////////////////////////////////
@@ -597,12 +592,8 @@ namespace jkj {
                 // n is assumed to be at most of bit_width bits.
                 template <stdr::size_t bit_width, class UInt>
                 JKJ_CONSTEXPR14 UInt rotr(UInt n, unsigned int r) noexcept {
-                    static_assert(bit_width > 0, "jkj::dragonbox: rotation bit-width must be positive");
-                    static_assert(bit_width <= value_bits<UInt>::value,
-                                  "jkj::dragonbox: rotation bit-width is too large");
-                    r &= (bit_width - 1);
-                    return (n >> r) | (n << ((bit_width - r) & (bit_width - 1)));
-                }
+    std::abort();
+}
             }
 
             ////////////////////////////////////////////////////////////////////////////////////////
@@ -639,218 +630,48 @@ namespace jkj {
                     constexpr stdr::uint_least64_t low() const noexcept { return low_; }
 
                     JKJ_CONSTEXPR20 uint128& operator+=(stdr::uint_least64_t n) & noexcept {
-                        auto const generic_impl = [&] {
-                            auto const sum = (low_ + n) & UINT64_C(0xffffffffffffffff);
-                            high_ += (sum < low_ ? 1 : 0);
-                            low_ = sum;
-                        };
-                        // To suppress warning.
-                        static_cast<void>(generic_impl);
-
-                        JKJ_IF_CONSTEXPR(value_bits<stdr::uint_least64_t>::value > 64) {
-                            generic_impl();
-                            return *this;
-                        }
-
-                        JKJ_IF_CONSTEVAL {
-                            generic_impl();
-                            return *this;
-                        }
-
-                        // See https://github.com/fmtlib/fmt/pull/2985.
-#if JKJ_HAS_BUILTIN(__builtin_addcll) && !defined(__ibmxl__)
-                        JKJ_IF_CONSTEXPR(
-                            stdr::is_same<stdr::uint_least64_t, unsigned long long>::value) {
-                            unsigned long long carry{};
-                            low_ = stdr::uint_least64_t(__builtin_addcll(low_, n, 0, &carry));
-                            high_ = stdr::uint_least64_t(__builtin_addcll(high_, 0, carry, &carry));
-                            return *this;
-                        }
-#endif
-#if JKJ_HAS_BUILTIN(__builtin_addcl) && !defined(__ibmxl__)
-                        JKJ_IF_CONSTEXPR(stdr::is_same<stdr::uint_least64_t, unsigned long>::value) {
-                            unsigned long carry{};
-                            low_ = stdr::uint_least64_t(
-                                __builtin_addcl(static_cast<unsigned long>(low_),
-                                                static_cast<unsigned long>(n), 0, &carry));
-                            high_ = stdr::uint_least64_t(
-                                __builtin_addcl(static_cast<unsigned long>(high_), 0, carry, &carry));
-                            return *this;
-                        }
-#endif
-#if JKJ_HAS_BUILTIN(__builtin_addc) && !defined(__ibmxl__)
-                        JKJ_IF_CONSTEXPR(stdr::is_same<stdr::uint_least64_t, unsigned int>::value) {
-                            unsigned int carry{};
-                            low_ = stdr::uint_least64_t(__builtin_addc(static_cast<unsigned int>(low_),
-                                                                       static_cast<unsigned int>(n), 0,
-                                                                       &carry));
-                            high_ = stdr::uint_least64_t(
-                                __builtin_addc(static_cast<unsigned int>(high_), 0, carry, &carry));
-                            return *this;
-                        }
-#endif
-
-#if JKJ_HAS_BUILTIN(__builtin_ia32_addcarry_u64)
-                        // __builtin_ia32_addcarry_u64 is not documented, but it seems it takes unsigned
-                        // long long arguments.
-                        unsigned long long result{};
-                        auto const carry = __builtin_ia32_addcarry_u64(0, low_, n, &result);
-                        low_ = stdr::uint_least64_t(result);
-                        __builtin_ia32_addcarry_u64(carry, high_, 0, &result);
-                        high_ = stdr::uint_least64_t(result);
-#elif defined(_MSC_VER) && defined(_M_X64)
-                        // On MSVC, uint_least64_t and __int64 must be unsigned long long; see
-                        // https://learn.microsoft.com/en-us/cpp/c-runtime-library/standard-types
-                        // and https://learn.microsoft.com/en-us/cpp/cpp/int8-int16-int32-int64.
-                        static_assert(stdr::is_same<unsigned long long, stdr::uint_least64_t>::value,
-                                      "");
-                        auto const carry = _addcarry_u64(0, low_, n, &low_);
-                        _addcarry_u64(carry, high_, 0, &high_);
-#elif defined(__INTEL_COMPILER) && (defined(_M_X64) || defined(__x86_64))
-                        // Cannot find any documentation on how things are defined, but hopefully this
-                        // is always true...
-                        static_assert(stdr::is_same<unsigned __int64, stdr::uint_least64_t>::value, "");
-                        auto const carry = _addcarry_u64(0, low_, n, &low_);
-                        _addcarry_u64(carry, high_, 0, &high_);
-#else
-                        generic_impl();
-#endif
-                        return *this;
-                    }
+    std::abort();
+}
                 };
 
                 inline JKJ_CONSTEXPR20 stdr::uint_least64_t umul64(stdr::uint_least32_t x,
                                                                    stdr::uint_least32_t y) noexcept {
-#if defined(_MSC_VER) && defined(_M_IX86)
-                    JKJ_IF_NOT_CONSTEVAL { return __emulu(x, y); }
-#endif
-                    return x * stdr::uint_least64_t(y);
-                }
+    std::abort();
+}
 
                 // Get 128-bit result of multiplication of two 64-bit unsigned integers.
                 JKJ_SAFEBUFFERS inline JKJ_CONSTEXPR20 uint128
                 umul128(stdr::uint_least64_t x, stdr::uint_least64_t y) noexcept {
-                    auto const generic_impl = [=]() -> uint128 {
-                        auto const a = stdr::uint_least32_t(x >> 32);
-                        auto const b = stdr::uint_least32_t(x);
-                        auto const c = stdr::uint_least32_t(y >> 32);
-                        auto const d = stdr::uint_least32_t(y);
-
-                        auto const ac = umul64(a, c);
-                        auto const bc = umul64(b, c);
-                        auto const ad = umul64(a, d);
-                        auto const bd = umul64(b, d);
-
-                        auto const intermediate =
-                            (bd >> 32) + stdr::uint_least32_t(ad) + stdr::uint_least32_t(bc);
-
-                        return {ac + (intermediate >> 32) + (ad >> 32) + (bc >> 32),
-                                (intermediate << 32) + stdr::uint_least32_t(bd)};
-                    };
-                    // To silence warning.
-                    static_cast<void>(generic_impl);
-
-#if defined(__SIZEOF_INT128__)
-                    auto const result = builtin_uint128_t(x) * builtin_uint128_t(y);
-                    return {stdr::uint_least64_t(result >> 64), stdr::uint_least64_t(result)};
-#elif defined(_MSC_VER) && defined(_M_X64)
-                    JKJ_IF_CONSTEVAL {
-                        // This redundant variable is to workaround MSVC's codegen bug caused by the
-                        // interaction of NRVO and intrinsics.
-                        auto const result = generic_impl();
-                        return result;
-                    }
-                    uint128 result;
-    #if defined(__AVX2__)
-                    result.low_ = _mulx_u64(x, y, &result.high_);
-    #else
-                    result.low_ = _umul128(x, y, &result.high_);
-    #endif
-                    return result;
-#else
-                    return generic_impl();
-#endif
-                }
+    std::abort();
+}
 
                 // Get high half of the 128-bit result of multiplication of two 64-bit unsigned
                 // integers.
                 JKJ_SAFEBUFFERS inline JKJ_CONSTEXPR20 stdr::uint_least64_t
                 umul128_upper64(stdr::uint_least64_t x, stdr::uint_least64_t y) noexcept {
-                    auto const generic_impl = [=]() -> stdr::uint_least64_t {
-                        auto const a = stdr::uint_least32_t(x >> 32);
-                        auto const b = stdr::uint_least32_t(x);
-                        auto const c = stdr::uint_least32_t(y >> 32);
-                        auto const d = stdr::uint_least32_t(y);
-
-                        auto const ac = umul64(a, c);
-                        auto const bc = umul64(b, c);
-                        auto const ad = umul64(a, d);
-                        auto const bd = umul64(b, d);
-
-                        auto const intermediate =
-                            (bd >> 32) + stdr::uint_least32_t(ad) + stdr::uint_least32_t(bc);
-
-                        return ac + (intermediate >> 32) + (ad >> 32) + (bc >> 32);
-                    };
-                    // To silence warning.
-                    static_cast<void>(generic_impl);
-
-#if defined(__SIZEOF_INT128__)
-                    auto const result = builtin_uint128_t(x) * builtin_uint128_t(y);
-                    return stdr::uint_least64_t(result >> 64);
-#elif defined(_MSC_VER) && defined(_M_X64)
-                    JKJ_IF_CONSTEVAL {
-                        // This redundant variable is to workaround MSVC's codegen bug caused by the
-                        // interaction of NRVO and intrinsics.
-                        auto const result = generic_impl();
-                        return result;
-                    }
-                    stdr::uint_least64_t result;
-    #if defined(__AVX2__)
-                    _mulx_u64(x, y, &result);
-    #else
-                    result = __umulh(x, y);
-    #endif
-                    return result;
-#else
-                    return generic_impl();
-#endif
-                }
+    std::abort();
+}
 
                 // Get upper 128-bits of multiplication of a 64-bit unsigned integer and a 128-bit
                 // unsigned integer.
                 JKJ_SAFEBUFFERS inline JKJ_CONSTEXPR20 uint128 umul192_upper128(stdr::uint_least64_t x,
                                                                                 uint128 y) noexcept {
-                    auto r = umul128(x, y.high());
-                    r += umul128_upper64(x, y.low());
-                    return r;
-                }
+    std::abort();
+}
 
                 // Get upper 64-bits of multiplication of a 32-bit unsigned integer and a 64-bit
                 // unsigned integer.
                 inline JKJ_CONSTEXPR20 stdr::uint_least64_t
                 umul96_upper64(stdr::uint_least32_t x, stdr::uint_least64_t y) noexcept {
-#if defined(__SIZEOF_INT128__) || (defined(_MSC_VER) && defined(_M_X64))
-                    return umul128_upper64(stdr::uint_least64_t(x) << 32, y);
-#else
-                    auto const yh = stdr::uint_least32_t(y >> 32);
-                    auto const yl = stdr::uint_least32_t(y);
-
-                    auto const xyh = umul64(x, yh);
-                    auto const xyl = umul64(x, yl);
-
-                    return xyh + (xyl >> 32);
-#endif
-                }
+    std::abort();
+}
 
                 // Get lower 128-bits of multiplication of a 64-bit unsigned integer and a 128-bit
                 // unsigned integer.
                 JKJ_SAFEBUFFERS inline JKJ_CONSTEXPR20 uint128 umul192_lower128(stdr::uint_least64_t x,
                                                                                 uint128 y) noexcept {
-                    auto const high = x * y.high();
-                    auto const high_low = umul128(x, y.low());
-                    return {(high + high_low.high()) & UINT64_C(0xffffffffffffffff), high_low.low()};
-                }
+    std::abort();
+}
 
                 // Get lower 64-bits of multiplication of a 32-bit unsigned integer and a 64-bit
                 // unsigned integer.
@@ -1189,75 +1010,22 @@ namespace jkj {
 
                 template <int N, class UInt>
                 JKJ_CONSTEXPR14 bool check_divisibility_and_divide_by_pow10(UInt& n) noexcept {
-                    // Make sure the computation for max_n does not overflow.
-                    static_assert(N + 1 <= log::floor_log10_pow2(int(value_bits<UInt>::value)), "");
-                    assert(n <= compute_power<N + 1>(UInt(10)));
-
-                    using info = divide_by_pow10_info<N, UInt>;
-                    using intermediate_type = decltype(info::magic_number);
-                    auto const prod = intermediate_type(n * info::magic_number);
-
-                    constexpr auto mask =
-                        intermediate_type((intermediate_type(1) << info::shift_amount) - 1);
-                    bool const result = ((prod & mask) < info::magic_number);
-
-                    n = UInt(prod >> info::shift_amount);
-                    return result;
-                }
+    std::abort();
+}
 
                 // Compute floor(n / 10^N) for small n and N.
                 // Precondition: n <= 10^(N+1)
                 template <int N, class UInt>
                 JKJ_CONSTEXPR14 UInt small_division_by_pow10(UInt n) noexcept {
-                    // Make sure the computation for max_n does not overflow.
-                    static_assert(N + 1 <= log::floor_log10_pow2(int(value_bits<UInt>::value)), "");
-                    assert(n <= compute_power<N + 1>(UInt(10)));
-
-                    return UInt((n * divide_by_pow10_info<N, UInt>::magic_number) >>
-                                divide_by_pow10_info<N, UInt>::shift_amount);
-                }
+    std::abort();
+}
 
                 // Compute floor(n / 10^N) for small N.
                 // Precondition: n <= n_max
                 template <int N, class UInt, UInt n_max>
                 JKJ_CONSTEXPR20 UInt divide_by_pow10(UInt n) noexcept {
-                    static_assert(N >= 0, "");
-
-                    // Specialize for 32-bit division by 10.
-                    // Without the bound on n_max (which compilers these days never leverage), the
-                    // minimum needed amount of shift is larger than 32. Hence, this may generate better
-                    // code for 32-bit or smaller architectures. Even for 64-bit architectures, it seems
-                    // compilers tend to generate mov + mul instead of a single imul for an unknown
-                    // reason if we just write n / 10.
-                    JKJ_IF_CONSTEXPR(stdr::is_same<UInt, stdr::uint_least32_t>::value && N == 1 &&
-                                     n_max <= UINT32_C(1073741828)) {
-                        return UInt(wuint::umul64(static_cast<stdr::uint_least32_t>(n), UINT32_C(429496730)) >> 32);
-                    }
-                    // Specialize for 64-bit division by 10.
-                    // Without the bound on n_max (which compilers these days never leverage), the
-                    // minimum needed amount of shift is larger than 64.
-                    else JKJ_IF_CONSTEXPR(stdr::is_same<UInt, stdr::uint_least64_t>::value && N == 1 &&
-                                          n_max <= UINT64_C(4611686018427387908)) {
-                        return UInt(wuint::umul128_upper64(n, UINT64_C(1844674407370955162)));
-                    }
-                    // Specialize for 32-bit division by 100.
-                    // It seems compilers tend to generate mov + mul instead of a single imul for an
-                    // unknown reason if we just write n / 100.
-                    else JKJ_IF_CONSTEXPR(stdr::is_same<UInt, stdr::uint_least32_t>::value && N == 2) {
-                        return UInt(wuint::umul64(static_cast<stdr::uint_least32_t>(n), UINT32_C(1374389535)) >> 37);
-                    }
-                    // Specialize for 64-bit division by 1000.
-                    // Without the bound on n_max (which compilers these days never leverage), the
-                    // smallest magic number for this computation does not fit into 64-bits.
-                    else JKJ_IF_CONSTEXPR(stdr::is_same<UInt, stdr::uint_least64_t>::value && N == 3 &&
-                                          n_max <= UINT64_C(15534100272597517998)) {
-                        return UInt(wuint::umul128_upper64(n, UINT64_C(4722366482869645214)) >> 8);
-                    }
-                    else {
-                        constexpr auto divisor = compute_power<N>(UInt(10));
-                        return n / divisor;
-                    }
-                }
+    std::abort();
+}
             }
         }
 
@@ -2096,48 +1864,8 @@ namespace jkj {
 
             template <class ShiftAmountType, class DecimalExponentType>
             static JKJ_CONSTEXPR20 cache_entry_type get_cache(DecimalExponentType k) noexcept {
-                // Compute the base index.
-                // Supposed to compute (k - min_k) / compression_ratio.
-                static_assert(max_k - min_k <= 89 && compression_ratio == 13, "");
-                static_assert(max_k - min_k <= detail::stdr::numeric_limits<DecimalExponentType>::max(),
-                              "");
-                auto const cache_index =
-                    DecimalExponentType(detail::stdr::uint_fast16_t(DecimalExponentType(k - min_k) *
-                                                                    detail::stdr::int_fast16_t(79)) >>
-                                        10);
-                auto const kb = DecimalExponentType(cache_index * compression_ratio + min_k);
-                auto const offset = DecimalExponentType(k - kb);
-
-                // Get the base cache.
-                auto const base_cache = cache[cache_index];
-
-                if (offset == 0) {
-                    return base_cache;
-                }
-                else {
-                    // Compute the required amount of bit-shift.
-                    auto const alpha =
-                        ShiftAmountType(detail::log::floor_log2_pow10<min_k, max_k>(k) -
-                                        detail::log::floor_log2_pow10<min_k, max_k>(kb) - offset);
-                    assert(alpha > 0 && alpha < 64);
-
-                    // Try to recover the real cache.
-                    auto const pow5 =
-                        offset >= 7
-                            ? detail::stdr::uint_fast32_t(detail::stdr::uint_fast32_t(pow5_table[6]) *
-                                                          pow5_table[offset - 6])
-                            : detail::stdr::uint_fast32_t(pow5_table[offset]);
-                    auto mul_result = detail::wuint::umul128(base_cache, pow5);
-                    auto const recovered_cache =
-                        cache_entry_type((((mul_result.high() << ShiftAmountType(64 - alpha)) |
-                                           (mul_result.low() >> alpha)) +
-                                          1) &
-                                         UINT64_C(0xffffffffffffffff));
-                    assert(recovered_cache != 0);
-
-                    return recovered_cache;
-                }
-            }
+    std::abort();
+}
         };
 #if !JKJ_HAS_INLINE_VARIABLE
         template <class Dummy>
@@ -2198,55 +1926,8 @@ namespace jkj {
 
             template <class ShiftAmountType, class DecimalExponentType>
             static JKJ_CONSTEXPR20 cache_entry_type get_cache(DecimalExponentType k) noexcept {
-                // Compute the base index.
-                // Supposed to compute (k - min_k) / compression_ratio.
-                static_assert(max_k - min_k <= 619 && compression_ratio == 27, "");
-                static_assert(max_k - min_k <= detail::stdr::numeric_limits<DecimalExponentType>::max(),
-                              "");
-                auto const cache_index =
-                    DecimalExponentType(detail::stdr::uint_fast32_t(DecimalExponentType(k - min_k) *
-                                                                    detail::stdr::int_fast32_t(607)) >>
-                                        14);
-                auto const kb = DecimalExponentType(cache_index * compression_ratio + min_k);
-                auto const offset = DecimalExponentType(k - kb);
-
-                // Get the base cache.
-                auto const base_cache = cache[cache_index];
-
-                if (offset == 0) {
-                    return base_cache;
-                }
-                else {
-                    // Compute the required amount of bit-shift.
-                    auto const alpha =
-                        ShiftAmountType(detail::log::floor_log2_pow10<min_k, max_k>(k) -
-                                        detail::log::floor_log2_pow10<min_k, max_k>(kb) - offset);
-                    assert(alpha > 0 && alpha < 64);
-
-                    // Try to recover the real cache.
-                    auto const pow5 = pow5_table[offset];
-                    auto recovered_cache = detail::wuint::umul128(base_cache.high(), pow5);
-                    auto const middle_low = detail::wuint::umul128(base_cache.low(), pow5);
-
-                    recovered_cache += middle_low.high();
-
-                    auto const high_to_middle = detail::stdr::uint_least64_t(
-                        (recovered_cache.high() << ShiftAmountType(64 - alpha)) &
-                        UINT64_C(0xffffffffffffffff));
-                    auto const middle_to_low = detail::stdr::uint_least64_t(
-                        (recovered_cache.low() << ShiftAmountType(64 - alpha)) &
-                        UINT64_C(0xffffffffffffffff));
-
-                    recovered_cache = {(recovered_cache.low() >> alpha) | high_to_middle,
-                                       ((middle_low.low() >> alpha) | middle_to_low)};
-
-                    assert(recovered_cache.low() != UINT64_C(0xffffffffffffffff));
-                    recovered_cache = {recovered_cache.high(),
-                                       detail::stdr::uint_least64_t(recovered_cache.low() + 1)};
-
-                    return recovered_cache;
-                }
-            }
+    std::abort();
+}
         };
 #if !JKJ_HAS_INLINE_VARIABLE
         template <class Dummy>
@@ -2378,11 +2059,8 @@ namespace jkj {
                         unsigned_decimal_fp<DecimalSignificand, DecimalExponentType, false>
                         on_trailing_zeros(DecimalSignificand significand,
                                           DecimalExponentType exponent) noexcept {
-                        remove_trailing_zeros_traits<
-                            remove_t, Format, DecimalSignificand,
-                            DecimalExponentType>::remove_trailing_zeros(significand, exponent);
-                        return {significand, exponent};
-                    }
+    std::abort();
+}
 
                     template <class Format, class DecimalSignificand, class DecimalExponentType>
                     static constexpr unsigned_decimal_fp<DecimalSignificand, DecimalExponentType, false>
@@ -2401,11 +2079,8 @@ namespace jkj {
                         unsigned_decimal_fp<DecimalSignificand, DecimalExponentType, false>
                         on_trailing_zeros(DecimalSignificand significand,
                                           DecimalExponentType exponent) noexcept {
-                        remove_trailing_zeros_traits<
-                            remove_compact_t, Format, DecimalSignificand,
-                            DecimalExponentType>::remove_trailing_zeros(significand, exponent);
-                        return {significand, exponent};
-                    }
+    std::abort();
+}
 
                     template <class Format, class DecimalSignificand, class DecimalExponentType>
                     static constexpr unsigned_decimal_fp<DecimalSignificand, DecimalExponentType, false>
@@ -2847,11 +2522,8 @@ namespace jkj {
                     template <class FloatFormat, class ShiftAmountType, class DecimalExponentType>
                     static JKJ_CONSTEXPR20 typename cache_holder<FloatFormat>::cache_entry_type
                     get_cache(DecimalExponentType k) noexcept {
-                        assert(k >= cache_holder<FloatFormat>::min_k &&
-                               k <= cache_holder<FloatFormat>::max_k);
-
-                        return cache_holder_type<FloatFormat>::template get_cache<ShiftAmountType>(k);
-                    }
+    std::abort();
+}
                 } compact = {};
             }
 
@@ -3251,304 +2923,8 @@ namespace jkj {
                     return_type<SignPolicy, TrailingZeroPolicy, PreferredIntegerTypesPolicy>
                     compute_nearest(signed_significand_bits<FormatTraits> s,
                                     exponent_int exponent_bits) noexcept {
-                    using cache_holder_type = typename CachePolicy::template cache_holder_type<format>;
-                    static_assert(
-                        min_k >= cache_holder_type::min_k && max_k <= cache_holder_type::max_k, "");
-
-                    using remainder_type_ = remainder_type<PreferredIntegerTypesPolicy>;
-                    using decimal_exponent_type_ = decimal_exponent_type<PreferredIntegerTypesPolicy>;
-                    using shift_amount_type =
-                        typename PreferredIntegerTypesPolicy::template shift_amount_type<FormatTraits>;
-
-                    using multiplication_traits_ =
-                        multiplication_traits<FormatTraits,
-                                              typename cache_holder_type::cache_entry_type,
-                                              cache_holder_type::cache_bits>;
-
-                    auto two_fc = s.remove_sign_bit_and_shift();
-                    auto binary_exponent = exponent_bits;
-
-                    // Is the input a normal number?
-                    if (binary_exponent != 0) {
-                        binary_exponent += format::exponent_bias - format::significand_bits;
-
-                        // Shorter interval case; proceed like Schubfach.
-                        // One might think this condition is wrong, since when exponent_bits ==
-                        // 1 and two_fc == 0, the interval is actually regular. However, it
-                        // turns out that this seemingly wrong condition is actually fine,
-                        // because the end result is anyway the same.
-                        //
-                        // [binary32]
-                        // (fc-1/2) * 2^e = 1.175'494'28... * 10^-38
-                        // (fc-1/4) * 2^e = 1.175'494'31... * 10^-38
-                        //    fc    * 2^e = 1.175'494'35... * 10^-38
-                        // (fc+1/2) * 2^e = 1.175'494'42... * 10^-38
-                        //
-                        // Hence, shorter_interval_case will return 1.175'494'4 * 10^-38.
-                        // 1.175'494'3 * 10^-38 is also a correct shortest representation that
-                        // will be rejected if we assume shorter interval, but 1.175'494'4 *
-                        // 10^-38 is closer to the true value so it doesn't matter.
-                        //
-                        // [binary64]
-                        // (fc-1/2) * 2^e = 2.225'073'858'507'201'13... * 10^-308
-                        // (fc-1/4) * 2^e = 2.225'073'858'507'201'25... * 10^-308
-                        //    fc    * 2^e = 2.225'073'858'507'201'38... * 10^-308
-                        // (fc+1/2) * 2^e = 2.225'073'858'507'201'63... * 10^-308
-                        //
-                        // Hence, shorter_interval_case will return 2.225'073'858'507'201'4 *
-                        // 10^-308. This is indeed of the shortest length, and it is the unique
-                        // one closest to the true value among valid representations of the same
-                        // length.
-                        static_assert(stdr::is_same<format, ieee754_binary32>::value ||
-                                          stdr::is_same<format, ieee754_binary64>::value,
-                                      "");
-
-                        // Shorter interval case.
-                        if (two_fc == 0) {
-                            auto interval_type = IntervalTypeProvider::shorter_interval(s);
-
-                            // Compute k and beta.
-                            auto const minus_k = log::floor_log10_pow2_minus_log10_4_over_3<
-                                min_exponent - format::significand_bits,
-                                max_exponent - format::significand_bits, decimal_exponent_type_>(
-                                binary_exponent);
-                            auto const beta = shift_amount_type(
-                                binary_exponent +
-                                log::floor_log2_pow10<min_k, max_k>(decimal_exponent_type_(-minus_k)));
-
-                            // Compute xi and zi.
-                            auto const cache =
-                                CachePolicy::template get_cache<format, shift_amount_type>(
-                                    decimal_exponent_type_(-minus_k));
-
-                            auto xi =
-                                multiplication_traits_::compute_left_endpoint_for_shorter_interval_case(
-                                    cache, beta);
-                            auto zi = multiplication_traits_::
-                                compute_right_endpoint_for_shorter_interval_case(cache, beta);
-
-                            // If we don't accept the right endpoint and
-                            // if the right endpoint is an integer, decrease it.
-                            if (!interval_type.include_right_endpoint() &&
-                                is_right_endpoint_integer_shorter_interval(binary_exponent)) {
-                                --zi;
-                            }
-                            // If we don't accept the left endpoint or
-                            // if the left endpoint is not an integer, increase it.
-                            if (!interval_type.include_left_endpoint() ||
-                                !is_left_endpoint_integer_shorter_interval(binary_exponent)) {
-                                ++xi;
-                            }
-
-                            // Try bigger divisor.
-                            // zi is at most floor((f_c + 1/2) * 2^e * 10^k0).
-                            // Substituting f_c = 2^p and k0 = -floor(log10(3 * 2^(e-2))), we get
-                            // zi <= floor((2^(p+1) + 1) * 20/3) <= ceil((2^(p+1) + 1)/3) * 20.
-                            // This computation does not overflow for any of the formats I care about.
-                            carrier_uint decimal_significand = div::divide_by_pow10<
-                                1, carrier_uint,
-                                carrier_uint(
-                                    ((((carrier_uint(1) << (significand_bits + 1)) + 1) / 3) + 1) *
-                                    20)>(zi);
-
-                            // If succeed, remove trailing zeros if necessary and return.
-                            if (decimal_significand * 10 >= xi) {
-                                return SignPolicy::handle_sign(
-                                    s, TrailingZeroPolicy::template on_trailing_zeros<format>(
-                                           decimal_significand, decimal_exponent_type_(minus_k + 1)));
-                            }
-
-                            // Otherwise, compute the round-up of y.
-                            decimal_significand =
-                                multiplication_traits_::compute_round_up_for_shorter_interval_case(
-                                    cache, beta);
-
-                            // When tie occurs, choose one of them according to the rule.
-                            if (BinaryToDecimalRoundingPolicy::prefer_round_down(decimal_significand) &&
-                                binary_exponent >= shorter_interval_tie_lower_threshold &&
-                                binary_exponent <= shorter_interval_tie_upper_threshold) {
-                                --decimal_significand;
-                            }
-                            else if (decimal_significand < xi) {
-                                ++decimal_significand;
-                            }
-                            return SignPolicy::handle_sign(
-                                s, TrailingZeroPolicy::template no_trailing_zeros<format>(
-                                       decimal_significand, decimal_exponent_type_(minus_k)));
-                        }
-
-                        // Normal interval case.
-                        two_fc |= (carrier_uint(1) << (format::significand_bits + 1));
-                    }
-                    // Is the input a subnormal number?
-                    else {
-                        // Normal interval case.
-                        binary_exponent = format::min_exponent - format::significand_bits;
-                    }
-
-                    //////////////////////////////////////////////////////////////////////
-                    // Step 1: Schubfach multiplier calculation.
-                    //////////////////////////////////////////////////////////////////////
-
-                    auto interval_type = IntervalTypeProvider::normal_interval(s);
-
-                    // Compute k and beta.
-                    auto const minus_k = decimal_exponent_type_(
-                        log::floor_log10_pow2<min_exponent - format::significand_bits,
-                                              max_exponent - format::significand_bits,
-                                              decimal_exponent_type_>(binary_exponent) -
-                        kappa);
-                    auto const cache = CachePolicy::template get_cache<format, shift_amount_type>(
-                        decimal_exponent_type_(-minus_k));
-                    auto const beta =
-                        shift_amount_type(binary_exponent + log::floor_log2_pow10<min_k, max_k>(
-                                                                decimal_exponent_type_(-minus_k)));
-
-                    // Compute zi and deltai.
-                    // 10^kappa <= deltai < 10^(kappa + 1)
-                    auto const deltai = static_cast<remainder_type_>(
-                        multiplication_traits_::compute_delta(cache, beta));
-                    // For the case of binary32, the result of integer check is not correct for
-                    // 29711844 * 2^-82
-                    // = 6.1442653300000000008655037797566933477355632930994033813476... * 10^-18
-                    // and 29711844 * 2^-81
-                    // = 1.2288530660000000001731007559513386695471126586198806762695... * 10^-17,
-                    // and they are the unique counterexamples. However, since 29711844 is even,
-                    // this does not cause any problem for the endpoints calculations; it can only
-                    // cause a problem when we need to perform integer check for the center.
-                    // Fortunately, with these inputs, that branch is never executed, so we are
-                    // fine.
-                    auto const z_result =
-                        multiplication_traits_::compute_mul(carrier_uint((two_fc | 1) << beta), cache);
-
-
-                    //////////////////////////////////////////////////////////////////////
-                    // Step 2: Try larger divisor; remove trailing zeros if necessary.
-                    //////////////////////////////////////////////////////////////////////
-
-                    constexpr auto big_divisor = compute_power<kappa + 1>(remainder_type_(10));
-                    constexpr auto small_divisor = compute_power<kappa>(remainder_type_(10));
-
-                    // Using an upper bound on zi, we might be able to optimize the division
-                    // better than the compiler; we are computing zi / big_divisor here.
-                    carrier_uint decimal_significand = div::divide_by_pow10<
-                        kappa + 1, carrier_uint,
-                        carrier_uint((carrier_uint(1) << (significand_bits + 1)) * big_divisor - 1)>(
-                        z_result.integer_part);
-                    auto r = remainder_type_(z_result.integer_part - big_divisor * decimal_significand);
-
-                    do {
-                        if (r < deltai) {
-                            // Exclude the right endpoint if necessary.
-                            if ((r | remainder_type_(!z_result.is_integer) |
-                                 remainder_type_(interval_type.include_right_endpoint())) == 0) {
-                                JKJ_IF_CONSTEXPR(
-                                    BinaryToDecimalRoundingPolicy::tag ==
-                                    policy::binary_to_decimal_rounding::tag_t::do_not_care) {
-                                    decimal_significand *= 10;
-                                    --decimal_significand;
-                                    return SignPolicy::handle_sign(
-                                        s, TrailingZeroPolicy::template no_trailing_zeros<format>(
-                                               decimal_significand,
-                                               decimal_exponent_type_(minus_k + kappa)));
-                                }
-                                else {
-                                    --decimal_significand;
-                                    r = big_divisor;
-                                    break;
-                                }
-                            }
-                        }
-                        else if (r > deltai) {
-                            break;
-                        }
-                        else {
-                            // r == deltai; compare fractional parts.
-                            auto const x_result = multiplication_traits_::compute_mul_parity(
-                                carrier_uint(two_fc - 1), cache, beta);
-
-                            if (!(x_result.parity |
-                                  (x_result.is_integer & interval_type.include_left_endpoint()))) {
-                                break;
-                            }
-                        }
-
-                        // We may need to remove trailing zeros.
-                        return SignPolicy::handle_sign(
-                            s, TrailingZeroPolicy::template on_trailing_zeros<format>(
-                                   decimal_significand, decimal_exponent_type_(minus_k + kappa + 1)));
-                    } while (false);
-
-
-                    //////////////////////////////////////////////////////////////////////
-                    // Step 3: Find the significand with the smaller divisor.
-                    //////////////////////////////////////////////////////////////////////
-
-                    decimal_significand *= 10;
-
-                    JKJ_IF_CONSTEXPR(BinaryToDecimalRoundingPolicy::tag ==
-                                     policy::binary_to_decimal_rounding::tag_t::do_not_care) {
-                        // Normally, we want to compute
-                        // significand += r / small_divisor
-                        // and return, but we need to take care of the case that the resulting
-                        // value is exactly the right endpoint, while that is not included in the
-                        // interval.
-                        if (!interval_type.include_right_endpoint()) {
-                            // Is r divisible by 10^kappa?
-                            if (div::check_divisibility_and_divide_by_pow10<kappa>(r) &&
-                                z_result.is_integer) {
-                                // This should be in the interval.
-                                decimal_significand += r - 1;
-                            }
-                            else {
-                                decimal_significand += r;
-                            }
-                        }
-                        else {
-                            decimal_significand += div::small_division_by_pow10<kappa>(r);
-                        }
-                    }
-                    else {
-                        // delta is equal to 10^(kappa + elog10(2) - floor(elog10(2))), so dist cannot
-                        // be larger than r.
-                        auto dist = remainder_type_(r - (deltai / 2) + (small_divisor / 2));
-                        bool const approx_y_parity = ((dist ^ (small_divisor / 2)) & 1) != 0;
-
-                        // Is dist divisible by 10^kappa?
-                        bool const divisible_by_small_divisor =
-                            div::check_divisibility_and_divide_by_pow10<kappa>(dist);
-
-                        // Add dist / 10^kappa to the significand.
-                        decimal_significand += dist;
-
-                        if (divisible_by_small_divisor) {
-                            // Check z^(f) >= epsilon^(f).
-                            // We have either yi == zi - epsiloni or yi == (zi - epsiloni) - 1,
-                            // where yi == zi - epsiloni if and only if z^(f) >= epsilon^(f).
-                            // Since there are only 2 possibilities, we only need to care about the
-                            // parity. Also, zi and r should have the same parity since the divisor
-                            // is an even number.
-                            auto const y_result =
-                                multiplication_traits_::compute_mul_parity(two_fc, cache, beta);
-                            if (y_result.parity != approx_y_parity) {
-                                --decimal_significand;
-                            }
-                            else {
-                                // If z^(f) >= epsilon^(f), we might have a tie
-                                // when z^(f) == epsilon^(f), or equivalently, when y is an integer.
-                                // For tie-to-up case, we can just choose the upper one.
-                                if (BinaryToDecimalRoundingPolicy::prefer_round_down(
-                                        decimal_significand) &
-                                    y_result.is_integer) {
-                                    --decimal_significand;
-                                }
-                            }
-                        }
-                    }
-                    return SignPolicy::handle_sign(
-                        s, TrailingZeroPolicy::template no_trailing_zeros<format>(
-                               decimal_significand, decimal_exponent_type_(minus_k + kappa)));
-                }
+    std::abort();
+}
 
                 template <class SignPolicy, class TrailingZeroPolicy, class CachePolicy,
                           class PreferredIntegerTypesPolicy>
@@ -3556,139 +2932,8 @@ namespace jkj {
                     return_type<SignPolicy, TrailingZeroPolicy, PreferredIntegerTypesPolicy>
                     compute_left_closed_directed(signed_significand_bits<FormatTraits> s,
                                                  exponent_int exponent_bits) noexcept {
-                    using cache_holder_type = typename CachePolicy::template cache_holder_type<format>;
-                    static_assert(
-                        min_k >= cache_holder_type::min_k && max_k <= cache_holder_type::max_k, "");
-
-                    using remainder_type_ = remainder_type<PreferredIntegerTypesPolicy>;
-                    using decimal_exponent_type_ = decimal_exponent_type<PreferredIntegerTypesPolicy>;
-                    using shift_amount_type =
-                        typename PreferredIntegerTypesPolicy::template shift_amount_type<FormatTraits>;
-
-                    using multiplication_traits_ =
-                        multiplication_traits<FormatTraits,
-                                              typename cache_holder_type::cache_entry_type,
-                                              cache_holder_type::cache_bits>;
-
-                    auto two_fc = s.remove_sign_bit_and_shift();
-                    auto binary_exponent = exponent_bits;
-
-                    // Is the input a normal number?
-                    if (binary_exponent != 0) {
-                        binary_exponent += format::exponent_bias - format::significand_bits;
-                        two_fc |= (carrier_uint(1) << (format::significand_bits + 1));
-                    }
-                    // Is the input a subnormal number?
-                    else {
-                        binary_exponent = format::min_exponent - format::significand_bits;
-                    }
-
-                    //////////////////////////////////////////////////////////////////////
-                    // Step 1: Schubfach multiplier calculation.
-                    //////////////////////////////////////////////////////////////////////
-
-                    // Compute k and beta.
-                    auto const minus_k = decimal_exponent_type_(
-                        log::floor_log10_pow2<format::min_exponent - format::significand_bits,
-                                              format::max_exponent - format::significand_bits,
-                                              decimal_exponent_type_>(binary_exponent) -
-                        kappa);
-                    auto const cache = CachePolicy::template get_cache<format, shift_amount_type>(
-                        decimal_exponent_type_(-minus_k));
-                    auto const beta =
-                        shift_amount_type(binary_exponent + log::floor_log2_pow10<min_k, max_k>(
-                                                                decimal_exponent_type_(-minus_k)));
-
-                    // Compute xi and deltai.
-                    // 10^kappa <= deltai < 10^(kappa + 1)
-                    auto const deltai = static_cast<remainder_type_>(
-                        multiplication_traits_::compute_delta(cache, beta));
-                    auto x_result =
-                        multiplication_traits_::compute_mul(carrier_uint(two_fc << beta), cache);
-
-                    // Deal with the unique exceptional cases
-                    // 29711844 * 2^-82
-                    // = 6.1442653300000000008655037797566933477355632930994033813476... * 10^-18
-                    // and 29711844 * 2^-81
-                    // = 1.2288530660000000001731007559513386695471126586198806762695... * 10^-17
-                    // for binary32.
-                    JKJ_IF_CONSTEXPR(stdr::is_same<format, ieee754_binary32>::value) {
-                        if (binary_exponent <= -80) {
-                            x_result.is_integer = false;
-                        }
-                    }
-
-                    if (!x_result.is_integer) {
-                        ++x_result.integer_part;
-                    }
-
-                    //////////////////////////////////////////////////////////////////////
-                    // Step 2: Try larger divisor; remove trailing zeros if necessary.
-                    //////////////////////////////////////////////////////////////////////
-
-                    constexpr auto big_divisor = compute_power<kappa + 1>(remainder_type_(10));
-
-                    // Using an upper bound on xi, we might be able to optimize the division
-                    // better than the compiler; we are computing xi / big_divisor here.
-                    carrier_uint decimal_significand = div::divide_by_pow10<
-                        kappa + 1, carrier_uint,
-                        carrier_uint((carrier_uint(1) << (significand_bits + 1)) * big_divisor - 1)>(
-                        x_result.integer_part);
-                    auto r = remainder_type_(x_result.integer_part - big_divisor * decimal_significand);
-
-                    if (r != 0) {
-                        ++decimal_significand;
-                        r = remainder_type_(big_divisor - r);
-                    }
-
-                    do {
-                        if (r > deltai) {
-                            break;
-                        }
-                        else if (r == deltai) {
-                            // Compare the fractional parts.
-                            // This branch is never taken for the exceptional cases
-                            // 2f_c = 29711482, e = -81
-                            // (6.1442649164096937243516663440523473127541365101933479309082... *
-                            // 10^-18) and 2f_c = 29711482, e = -80
-                            // (1.2288529832819387448703332688104694625508273020386695861816... *
-                            // 10^-17).
-                            // For the case of compressed cache for binary32, there is another
-                            // exceptional case 2f_c = 33554430, e = -10 (16383.9990234375). In this
-                            // case, the recovered cache is two large to make compute_mul_parity
-                            // mistakenly conclude that z is not an integer, but actually z = 16384 is
-                            // an integer.
-                            JKJ_IF_CONSTEXPR(
-                                stdr::is_same<cache_holder_type,
-                                              compressed_cache_holder<ieee754_binary32>>::value) {
-                                if (two_fc == 33554430 && binary_exponent == -10) {
-                                    break;
-                                }
-                            }
-                            auto const z_result = multiplication_traits_::compute_mul_parity(
-                                carrier_uint(two_fc + 2), cache, beta);
-                            if (z_result.parity || z_result.is_integer) {
-                                break;
-                            }
-                        }
-
-                        // The ceiling is inside, so we are done.
-                        return SignPolicy::handle_sign(
-                            s, TrailingZeroPolicy::template on_trailing_zeros<format>(
-                                   decimal_significand, decimal_exponent_type_(minus_k + kappa + 1)));
-                    } while (false);
-
-
-                    //////////////////////////////////////////////////////////////////////
-                    // Step 3: Find the significand with the smaller divisor.
-                    //////////////////////////////////////////////////////////////////////
-
-                    decimal_significand *= 10;
-                    decimal_significand -= div::small_division_by_pow10<kappa>(r);
-                    return SignPolicy::handle_sign(
-                        s, TrailingZeroPolicy::template no_trailing_zeros<format>(
-                               decimal_significand, decimal_exponent_type_(minus_k + kappa)));
-                }
+    std::abort();
+}
 
                 template <class SignPolicy, class TrailingZeroPolicy, class CachePolicy,
                           class PreferredIntegerTypesPolicy>
@@ -3696,107 +2941,8 @@ namespace jkj {
                     return_type<SignPolicy, TrailingZeroPolicy, PreferredIntegerTypesPolicy>
                     compute_right_closed_directed(signed_significand_bits<FormatTraits> s,
                                                   exponent_int exponent_bits) noexcept {
-                    using cache_holder_type = typename CachePolicy::template cache_holder_type<format>;
-                    static_assert(
-                        min_k >= cache_holder_type::min_k && max_k <= cache_holder_type::max_k, "");
-
-                    using remainder_type_ = remainder_type<PreferredIntegerTypesPolicy>;
-                    using decimal_exponent_type_ = decimal_exponent_type<PreferredIntegerTypesPolicy>;
-                    using shift_amount_type =
-                        typename PreferredIntegerTypesPolicy::template shift_amount_type<FormatTraits>;
-
-                    using multiplication_traits_ =
-                        multiplication_traits<FormatTraits,
-                                              typename cache_holder_type::cache_entry_type,
-                                              cache_holder_type::cache_bits>;
-
-                    auto two_fc = s.remove_sign_bit_and_shift();
-                    auto binary_exponent = exponent_bits;
-                    bool shorter_interval = false;
-
-                    // Is the input a normal number?
-                    if (binary_exponent != 0) {
-                        if (two_fc == 0 && binary_exponent != 1) {
-                            shorter_interval = true;
-                        }
-                        binary_exponent += format::exponent_bias - format::significand_bits;
-                        two_fc |= (carrier_uint(1) << (format::significand_bits + 1));
-                    }
-                    // Is the input a subnormal number?
-                    else {
-                        binary_exponent = format::min_exponent - format::significand_bits;
-                    }
-
-                    //////////////////////////////////////////////////////////////////////
-                    // Step 1: Schubfach multiplier calculation.
-                    //////////////////////////////////////////////////////////////////////
-
-                    // Compute k and beta.
-                    auto const minus_k = decimal_exponent_type_(
-                        log::floor_log10_pow2<format::min_exponent - format::significand_bits,
-                                              format::max_exponent - format::significand_bits,
-                                              decimal_exponent_type_>(
-                            exponent_int(binary_exponent - (shorter_interval ? 1 : 0))) -
-                        kappa);
-                    auto const cache = CachePolicy::template get_cache<format, shift_amount_type>(
-                        decimal_exponent_type_(-minus_k));
-                    auto const beta = shift_amount_type(
-                        binary_exponent + log::floor_log2_pow10(decimal_exponent_type_(-minus_k)));
-
-                    // Compute zi and deltai.
-                    // 10^kappa <= deltai < 10^(kappa + 1)
-                    auto const deltai =
-                        static_cast<remainder_type_>(multiplication_traits_::compute_delta(
-                            cache, shift_amount_type(beta - (shorter_interval ? 1 : 0))));
-                    carrier_uint const zi =
-                        multiplication_traits_::compute_mul(carrier_uint(two_fc << beta), cache)
-                            .integer_part;
-
-
-                    //////////////////////////////////////////////////////////////////////
-                    // Step 2: Try larger divisor; remove trailing zeros if necessary.
-                    //////////////////////////////////////////////////////////////////////
-
-                    constexpr auto big_divisor = compute_power<kappa + 1>(remainder_type_(10));
-
-                    // Using an upper bound on zi, we might be able to optimize the division better
-                    // than the compiler; we are computing zi / big_divisor here.
-                    carrier_uint decimal_significand = div::divide_by_pow10<
-                        kappa + 1, carrier_uint,
-                        carrier_uint((carrier_uint(1) << (significand_bits + 1)) * big_divisor - 1)>(
-                        zi);
-                    auto const r = remainder_type_(zi - big_divisor * decimal_significand);
-
-                    do {
-                        if (r > deltai) {
-                            break;
-                        }
-                        else if (r == deltai) {
-                            // Compare the fractional parts.
-                            if (!multiplication_traits_::compute_mul_parity(
-                                     carrier_uint(two_fc - (shorter_interval ? 1 : 2)), cache, beta)
-                                     .parity) {
-                                break;
-                            }
-                        }
-
-                        // The floor is inside, so we are done.
-                        return SignPolicy::handle_sign(
-                            s, TrailingZeroPolicy::template on_trailing_zeros<format>(
-                                   decimal_significand, decimal_exponent_type_(minus_k + kappa + 1)));
-                    } while (false);
-
-
-                    //////////////////////////////////////////////////////////////////////
-                    // Step 3: Find the significand with the small divisor.
-                    //////////////////////////////////////////////////////////////////////
-
-                    decimal_significand *= 10;
-                    decimal_significand += div::small_division_by_pow10<kappa>(r);
-                    return SignPolicy::handle_sign(
-                        s, TrailingZeroPolicy::template no_trailing_zeros<format>(
-                               decimal_significand, decimal_exponent_type_(minus_k + kappa)));
-                }
+    std::abort();
+}
 
                 static constexpr bool
                 is_right_endpoint_integer_shorter_interval(exponent_int binary_exponent) noexcept {
@@ -4106,31 +3252,8 @@ namespace jkj {
                 JKJ_FORCEINLINE JKJ_SAFEBUFFERS JKJ_CONSTEXPR20 return_type
                 operator()(IntervalTypeProvider, signed_significand_bits<FormatTraits> s,
                            typename FormatTraits::exponent_int exponent_bits) noexcept {
-                    constexpr auto tag = IntervalTypeProvider::tag;
-
-                    JKJ_IF_CONSTEXPR(tag == policy::decimal_to_binary_rounding::tag_t::to_nearest) {
-                        return impl<FormatTraits>::template compute_nearest<
-                            sign_policy, trailing_zero_policy, IntervalTypeProvider,
-                            binary_to_decimal_rounding_policy, cache_policy,
-                            preferred_integer_types_policy>(s, exponent_bits);
-                    }
-                    else JKJ_IF_CONSTEXPR(
-                        tag == policy::decimal_to_binary_rounding::tag_t::left_closed_directed) {
-                        return impl<FormatTraits>::template compute_left_closed_directed<
-                            sign_policy, trailing_zero_policy, cache_policy,
-                            preferred_integer_types_policy>(s, exponent_bits);
-                    }
-                    else {
-#if JKJ_HAS_IF_CONSTEXPR
-                        static_assert(
-                            tag == policy::decimal_to_binary_rounding::tag_t::right_closed_directed,
-                            "");
-#endif
-                        return impl<FormatTraits>::template compute_right_closed_directed<
-                            sign_policy, trailing_zero_policy, cache_policy,
-                            preferred_integer_types_policy>(s, exponent_bits);
-                    }
-                }
+    std::abort();
+}
             };
         }
 
@@ -4144,12 +3267,8 @@ namespace jkj {
             JKJ_SAFEBUFFERS JKJ_CONSTEXPR20 detail::to_decimal_return_type<FormatTraits, Policies...>
             to_decimal_ex(signed_significand_bits<FormatTraits> s, ExponentBits exponent_bits,
                           Policies...) noexcept {
-            // Build policy holder type.
-            using policy_holder = detail::to_decimal_policy_holder<Policies...>;
-
-            return policy_holder::delegate(
-                s, detail::to_decimal_dispatcher<FormatTraits, policy_holder>{}, s, exponent_bits);
-        }
+    std::abort();
+}
 
         template <class Float,
                   class ConversionTraits = default_float_bit_carrier_conversion_traits<Float>,
@@ -4159,13 +3278,8 @@ namespace jkj {
         JKJ_FORCEINLINE
             JKJ_SAFEBUFFERS JKJ_CONSTEXPR20 detail::to_decimal_return_type<FormatTraits, Policies...>
             to_decimal(Float x, Policies... policies) noexcept {
-            auto const br = make_float_bits<Float, ConversionTraits, FormatTraits>(x);
-            auto const exponent_bits = br.extract_exponent_bits();
-            auto const s = br.remove_exponent_bits();
-            assert(br.is_finite() && br.is_nonzero());
-
-            return to_decimal_ex(s, exponent_bits, policies...);
-        }
+    std::abort();
+}
     }
 }
 }

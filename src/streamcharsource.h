@@ -1,3 +1,5 @@
+#include <stdexcept>
+#include <cstdlib>
 #ifndef STREAMCHARSOURCE_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 #define STREAMCHARSOURCE_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 
@@ -15,7 +17,9 @@ namespace YAML {
 
 class StreamCharSource {
  public:
-  StreamCharSource(const Stream& stream) : m_offset(0), m_stream(stream) {}
+  StreamCharSource(const Stream& stream) : m_offset(0), m_stream(stream) {
+    throw std::runtime_error("STUB: not implemented");
+}
   StreamCharSource(const StreamCharSource& source) = default;
   StreamCharSource(StreamCharSource&&) YAML_CPP_NOEXCEPT = default;
   StreamCharSource& operator=(const StreamCharSource&) = delete;
@@ -23,8 +27,12 @@ class StreamCharSource {
   ~StreamCharSource() = default;
 
   operator bool() const;
-  char operator[](std::size_t i) const { return m_stream.CharAt(m_offset + i); }
-  bool operator!() const { return !static_cast<bool>(*this); }
+  char operator[](std::size_t i) const {
+    throw std::runtime_error("STUB: not implemented");
+}
+  bool operator!() const {
+    throw std::runtime_error("STUB: not implemented");
+}
 
   const StreamCharSource operator+(int i) const;
 
@@ -34,16 +42,11 @@ class StreamCharSource {
 };
 
 inline StreamCharSource::operator bool() const {
-  return m_stream.ReadAheadTo(m_offset);
+    throw std::runtime_error("STUB: not implemented");
 }
 
 inline const StreamCharSource StreamCharSource::operator+(int i) const {
-  StreamCharSource source(*this);
-  if (static_cast<int>(source.m_offset) + i >= 0)
-    source.m_offset += static_cast<std::size_t>(i);
-  else
-    source.m_offset = 0;
-  return source;
+    throw std::runtime_error("STUB: not implemented");
 }
 }  // namespace YAML
 

@@ -1,3 +1,5 @@
+#include <stdexcept>
+#include <cstdlib>
 #ifndef STREAM_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 #define STREAM_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 
@@ -31,20 +33,34 @@ class Stream {
   ~Stream();
 
   operator bool() const;
-  bool operator!() const { return !static_cast<bool>(*this); }
+  bool operator!() const {
+    throw std::runtime_error("STUB: not implemented");
+}
 
   char peek() const;
   char get();
   std::string get(int n);
   void eat(int n = 1);
 
-  static char eof() { return 0x04; }
+  static char eof() {
+    throw std::runtime_error("STUB: not implemented");
+}
 
-  const Mark mark() const { return m_mark; }
-  int pos() const { return m_mark.pos; }
-  int line() const { return m_mark.line; }
-  int column() const { return m_mark.column; }
-  void ResetColumn() { m_mark.column = 0; }
+  const Mark mark() const {
+    throw std::runtime_error("STUB: not implemented");
+}
+  int pos() const {
+    throw std::runtime_error("STUB: not implemented");
+}
+  int line() const {
+    throw std::runtime_error("STUB: not implemented");
+}
+  int column() const {
+    throw std::runtime_error("STUB: not implemented");
+}
+  void ResetColumn() {
+    throw std::runtime_error("STUB: not implemented");
+}
 
  private:
   enum CharacterSet { utf8, utf16le, utf16be, utf32le, utf32be };
@@ -71,12 +87,12 @@ class Stream {
 
 // CharAt
 // . Unchecked access
-inline char Stream::CharAt(size_t i) const { return m_readahead[i]; }
+inline char Stream::CharAt(size_t i) const {
+    throw std::runtime_error("STUB: not implemented");
+}
 
 inline bool Stream::ReadAheadTo(size_t i) const {
-  if (m_readahead.size() > i)
-    return true;
-  return _ReadAheadTo(i);
+    throw std::runtime_error("STUB: not implemented");
 }
 }  // namespace YAML
 
